@@ -1,100 +1,100 @@
 <!doctype html>
-<html lang="bn">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f4ee">
-  <title>Lenden · ব্যক্তিগত হিসাব</title>
+  <title>Lenden · Personal ledger</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
   <header class="mast">
     <div class="wrap header-row">
-      <a class="brand" href="#entry" aria-label="Lenden, খরচ যোগ"><span class="brand-mark" aria-hidden="true">৳</span><span>Lenden</span></a>
-      <button id="sign-out" class="quiet" type="button" hidden>সাইন আউট</button>
+      <a class="brand" href="#entry" aria-label="Lenden, Add expense"><span class="brand-mark" aria-hidden="true">L</span><span>Lenden</span></a>
+      <button id="sign-out" class="quiet" type="button" hidden>Sign out</button>
     </div>
   </header>
   <main class="wrap">
     <p id="status" role="status" class="message" aria-live="polite"></p>
     <section id="login" class="panel access" hidden>
-      <h1>তোমার হিসাব খুলে নাও</h1>
+      <h1>Sign in to Lenden</h1>
       <form id="email-form" class="stack">
-        <label>ইমেইল <input name="email" type="email" autocomplete="email" required></label>
-        <button class="primary">সাইন ইন কোড পাঠাও</button>
+        <label>Email <input name="email" type="email" autocomplete="email" required></label>
+        <button class="primary">Send sign-in code</button>
       </form>
       <form id="code-form" class="stack" hidden>
-        <label>ইমেইলে পাঠানো কোড <input name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
-        <button class="primary">সাইন ইন</button>
-        <button type="button" id="change-email" class="quiet">ইমেইল বদলাও বা নতুন কোড নাও</button>
+        <label>Email code <input name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+        <button class="primary">Sign in</button>
+        <button type="button" id="change-email" class="quiet">Change email or get a new code</button>
       </form>
     </section>
     <section id="setup" class="panel access" hidden>
-      <h1>নতুন হিসাব শুরু করো</h1>
-      <p class="muted">রিসেটের দিন হাতে থাকা ক্যাশের অঙ্ক বসাও। খাতার পাওনা পরে নাম ধরে যোগ করা যাবে।</p>
+      <h1>Set up your ledger</h1>
+      <p class="muted">Enter the cash you had on reset day. You can add opening balances from your notebook under each contact.</p>
       <form id="setup-form" class="stack">
-        <label>শুরুর ক্যাশ <input name="opening_cash" type="number" inputmode="decimal" min="0" step="0.01" required></label>
-        <label>শুরুর তারিখ <input name="start_date" type="date" required></label>
-        <button class="primary">হিসাব শুরু করো</button>
+        <label>Opening cash <input name="opening_cash" type="number" inputmode="decimal" min="0" step="0.01" required></label>
+        <label>Start date <input name="start_date" type="date" required></label>
+        <button class="primary">Start ledger</button>
       </form>
     </section>
     <div id="ledger" hidden>
-      <nav class="tabs" aria-label="হিসাব">
-        <button type="button" data-view="entry">খরচ যোগ</button>
-        <button type="button" data-view="people">দেনা-পাওনা</button>
-        <button type="button" data-view="history">হিসাবের খাতা</button>
+      <nav class="tabs" aria-label="Ledger">
+        <button type="button" data-view="entry">Add expense</button>
+        <button type="button" data-view="people">Balances</button>
+        <button type="button" data-view="history">History</button>
       </nav>
       <section data-screen="entry" class="entry-layout">
         <article class="panel quick">
-          <h1>খরচ যোগ করো</h1>
+          <h1>Add expense</h1>
           <form id="expense-form" class="stack">
-            <label>অঙ্ক
-              <span class="amount"><span aria-hidden="true">৳</span><input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="০" required></span>
+            <label>Amount
+              <span class="amount"><span aria-hidden="true">BDT </span><input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0" required></span>
             </label>
             <fieldset class="pick" id="expense-categories">
-              <legend>ক্যাটাগরি</legend>
-              <label><input type="radio" name="category" value="food" checked><span>খাবার</span></label>
-              <label><input type="radio" name="category" value="transport"><span>যাতায়াত</span></label>
-              <label><input type="radio" name="category" value="shopping"><span>কেনাকাটা</span></label>
-              <label><input type="radio" name="category" value="extra"><span>অন্যান্য</span></label>
-              <label><input type="radio" name="category" value="income"><span>আয়</span></label>
+              <legend>Category</legend>
+              <label><input type="radio" name="category" value="food" checked><span>Food</span></label>
+              <label><input type="radio" name="category" value="transport"><span>Transport</span></label>
+              <label><input type="radio" name="category" value="shopping"><span>Shopping</span></label>
+              <label><input type="radio" name="category" value="extra"><span>Other</span></label>
+              <label><input type="radio" name="category" value="income"><span>Income</span></label>
             </fieldset>
-            <label>নোট <span class="muted">(ঐচ্ছিক)</span><input name="note" maxlength="300" placeholder="যেমন দুপুরের খাবার"></label>
+            <label>Note <span class="muted">(optional)</span><input name="note" maxlength="300" placeholder="e.g. Lunch"></label>
             <div class="save-row">
-              <label class="small-date">তারিখ <input type="date" name="entry_date" required></label>
-              <button class="primary" id="save-expense">খরচ সেভ করো</button>
+              <label class="small-date">Date <input type="date" name="entry_date" required></label>
+              <button class="primary" id="save-expense">Save expense</button>
             </div>
           </form>
         </article>
         <div class="side stack">
           <article class="panel summary">
-            <p class="muted">হাতে আছে</p><strong id="cash" class="big-number"></strong>
+            <p class="muted">Cash balance</p><strong id="cash" class="big-number"></strong>
             <dl class="summary-grid">
-              <div><dt>আজকের খরচ</dt><dd id="today-spend"></dd></div>
-              <div><dt>মাসের খরচ</dt><dd id="month-spend"></dd></div>
-              <div><dt>পাব</dt><dd id="receivable"></dd></div>
-              <div><dt>দেব</dt><dd id="payable"></dd></div>
+              <div><dt>Today's spending</dt><dd id="today-spend"></dd></div>
+              <div><dt>This month's spending</dt><dd id="month-spend"></dd></div>
+              <div><dt>Owed to you</dt><dd id="receivable"></dd></div>
+              <div><dt>You owe</dt><dd id="payable"></dd></div>
             </dl>
           </article>
           <article class="panel">
-            <div class="line"><h2>সাম্প্রতিক এন্ট্রি</h2><button data-view="history" class="quiet" type="button">সব দেখো</button></div>
+            <div class="line"><h2>Recent activity</h2><button data-view="history" class="quiet" type="button">View all</button></div>
             <ul id="recent" class="items"></ul>
           </article>
         </div>
       </section>
       <section data-screen="people" hidden>
         <article class="panel">
-          <div class="line"><h1>দেনা-পাওনা</h1><button id="add-person" class="primary" type="button">+ নাম যোগ করো</button></div>
-          <label>নাম খুঁজো <input id="person-search" type="search" autocomplete="off" placeholder="নাম লিখে খুঁজো"></label>
+          <div class="line"><h1>Balances</h1><button id="add-person" class="primary" type="button">+ Add contact</button></div>
+          <label>Find a contact <input id="person-search" type="search" autocomplete="off" placeholder="Search by name"></label>
           <ul id="people" class="items people-list"></ul>
         </article>
       </section>
       <section data-screen="history" hidden>
         <article class="panel">
-          <div class="line"><h1>হিসাবের খাতা</h1><button id="reload" class="quiet" type="button">রিফ্রেশ</button></div>
+          <div class="line"><h1>History</h1><button id="reload" class="quiet" type="button">Refresh</button></div>
           <div class="filters">
-            <label>মাস <input id="history-month" type="month"></label>
-            <label>ধরন <select id="history-kind"><option value="all">সব</option><option value="expense">আয়-খরচ</option><option value="transaction">দেনা-পাওনা</option></select></label>
+            <label>Month <input id="history-month" type="month"></label>
+            <label>Type <select id="history-kind"><option value="all">All</option><option value="expense">Income &amp; expenses</option><option value="transaction">Balances</option></select></label>
           </div>
           <p id="history-total" class="muted"></p>
           <ul id="history" class="items"></ul>
@@ -103,7 +103,7 @@
     </div>
   </main>
   <dialog id="editor">
-    <div class="line"><h2 id="dialog-title"></h2><button class="quiet" type="button" id="close-editor" aria-label="বন্ধ করো">বন্ধ</button></div>
+    <div class="line"><h2 id="dialog-title"></h2><button class="quiet" type="button" id="close-editor" aria-label="Close">Close</button></div>
     <p class="dialog-error" id="dialog-status" role="status"></p>
     <div id="dialog-body"></div>
   </dialog>
