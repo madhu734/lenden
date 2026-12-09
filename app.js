@@ -12,7 +12,7 @@ const calendar = new Intl.DateTimeFormat("en-CA", {
 });
 const $ = (selector, host = document) => host.querySelector(selector);
 const state = {
-  token: localStorage.getItem(sessionKey), otp: null, settings: null,
+  token: localStorage.getItem(sessionKey), accountId: null, settings: null,
   people: [], transactions: [], expenses: [], balances: new Map(), fileToken: null,
 };
 const cents = (amount) => Math.round(Number(amount || 0) * 100);
@@ -72,6 +72,7 @@ function flash(message, error = false, dialog = false) {
 function clearSession(message = "") {
   localStorage.removeItem(sessionKey);
   state.token = null;
+  state.accountId = null;
   state.settings = null;
   state.fileToken = null;
   state.people = [];
@@ -81,22 +82,17 @@ function clearSession(message = "") {
   for (const id of ["people", "recent", "history"]) $("#" + id).replaceChildren();
   $("#editor").close();
   $("#dialog-body").replaceChildren();
-  $("#sign-out").hidden = true;
+  $("#account-actions").hidden = true;
   $("#ledger").hidden = true;
   $("#setup").hidden = true;
   $("#login").hidden = false;
-  showEmail();
+  $("#sign-in-form").password.value = "";
   flash(message);
-}
-function showEmail() {
-  state.otp = null;
-  $("#email-form").hidden = false;
-  $("#code-form").hidden = true;
-  $("#code-form").reset();
 }
 function saveSession(data) {
   localStorage.setItem(sessionKey, data.token);
   state.token = data.token;
+  state.accountId = data.record?.id ?? null;
 }
 function showScreen(key) {
   const screens = ["entry", "people", "history"];
@@ -213,7 +209,7 @@ async function reloadData() {
 }
 async function start() {
   $("#login").hidden = true;
-  $("#sign-out").hidden = false;
+  $("#account-actions").hidden = false;
   const settings = await api(apiRecords("lenden_settings", settingsId)).catch((error) => {
     if (error.status === 404) return null;
     throw error;
@@ -355,23 +351,21 @@ function editEntry(collection, record, person, direction) {
   }
   openDialog(record ? "Edit entry" : direction === "Received" ? "Money received" : "Money given", form);
 }
-submit($("#email-form"), async ({ email }) => {
-  const data = await api("/api/collections/lenden_owner/request-otp", { method: "POST", token: null, body: { email: email.trim() } });
-  state.otp = data.otpId;
-  $("#email-form").hidden = true;
-  $("#code-form").hidden = false;
-  $("#code-form").code.focus();
-  flash("Check your email for the sign-in code.");
-});
-submit($("#code-form"), async ({ code }) => {
+submit($("#sign-in-form"), async ({ email, password }) => {
   let data;
-  try { data = await api("/api/collections/lenden_owner/auth-with-otp", { method: "POST", token: null, body: { otpId: state.otp, password: code } }); }
+  try {
+    data = await api("/api/collections/lenden_owner/auth-with-password", {
+      method: "POST", token: null, body: { identity: email.trim(), password },
+    });
+  }
   catch (error) {
-    error.uiMessage = "That code is invalid or has expired. Request a new code.";
+    if (error.status === 400 || error.status === 401) {
+      throw Object.assign(new Error("Invalid sign-in"), { uiMessage: "Email or password is incorrect." });
+    }
     throw error;
   }
   saveSession(data);
-  showEmail();
+  $("#sign-in-form").password.value = "";
   await start();
 });
 submit($("#setup-form"), async ({ opening_cash, start_date }) => {
@@ -407,7 +401,30 @@ $("#add-person").addEventListener("click", () => {
   openDialog("Add contact", form);
 });
 $("#sign-out").addEventListener("click", () => clearSession("Signed out."));
-$("#change-email").addEventListener("click", showEmail);
+$("#change-password").addEventListener("click", () => {
+  if (!state.accountId) return;
+  const current = field("Current password", "oldPassword", "password");
+  const next = field("New password", "password", "password");
+  const confirmation = field("Confirm new password", "passwordConfirm", "password");
+  $("input", current).autocomplete = "current-password";
+  for (const item of [next, confirmation]) {
+    $("input", item).autocomplete = "new-password";
+    $("input", item).minLength = 12;
+  }
+  const form = editorForm([current, next, confirmation], async (values) => {
+    if (values.password !== values.passwordConfirm) {
+      throw Object.assign(new Error("Password mismatch"), { uiMessage: "The new passwords don't match." });
+    }
+    try {
+      await api(apiRecords("lenden_owner", state.accountId), { method: "PATCH", body: values });
+    } catch (error) {
+      if (error.status === 400) error.uiMessage = "Couldn't change the password. Check your current password and use at least 12 characters for the new one.";
+      throw error;
+    }
+    clearSession("Password updated. Sign in with your new password.");
+  });
+  openDialog("Change password", form);
+});
 $("#close-editor").addEventListener("click", () => $("#editor").close());
 $("#person-search").addEventListener("input", renderPeople);
 $("#history-month").addEventListener("change", renderHistory);
@@ -429,7 +446,7 @@ if (state.token) {
     if (error.status === 401 || error.status === 403) clearSession("Your session expired. Sign in again.");
     else {
       $("#login").hidden = false;
-      $("#sign-out").hidden = false;
+      $("#account-actions").hidden = false;
       flash("Couldn't load your ledger. Check your connection and try again.", true);
     }
   }

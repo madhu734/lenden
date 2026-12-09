@@ -6,27 +6,26 @@
   <meta name="theme-color" content="#f5f4ee">
   <title>Lenden · Personal ledger</title>
   <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=password-sign-in"></script>
 </head>
 <body>
   <header class="mast">
     <div class="wrap header-row">
       <a class="brand" href="#entry" aria-label="Lenden, Add expense"><span class="brand-mark" aria-hidden="true">L</span><span>Lenden</span></a>
-      <button id="sign-out" class="quiet" type="button" hidden>Sign out</button>
+      <div id="account-actions" hidden>
+        <button id="change-password" class="quiet" type="button">Change password</button>
+        <button id="sign-out" class="quiet" type="button">Sign out</button>
+      </div>
     </div>
   </header>
   <main class="wrap">
     <p id="status" role="status" class="message" aria-live="polite"></p>
     <section id="login" class="panel access" hidden>
       <h1>Sign in to Lenden</h1>
-      <form id="email-form" class="stack">
+      <form id="sign-in-form" class="stack">
         <label>Email <input name="email" type="email" autocomplete="email" required></label>
-        <button class="primary">Send sign-in code</button>
-      </form>
-      <form id="code-form" class="stack" hidden>
-        <label>Email code <input name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
         <button class="primary">Sign in</button>
-        <button type="button" id="change-email" class="quiet">Change email or get a new code</button>
       </form>
     </section>
     <section id="setup" class="panel access" hidden>
