@@ -3,18 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f4ee">
+  <meta name="theme-color" content="#f4f6f2">
   <title>Lenden · Personal ledger</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.js?v=password-sign-in"></script>
+  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
+  <link rel="stylesheet" href="./styles.css?v=compact">
+  <script type="module" src="./app.js?v=compact"></script>
 </head>
 <body>
   <header class="mast">
     <div class="wrap header-row">
-      <a class="brand" href="#entry" aria-label="Lenden, Add expense"><span class="brand-mark" aria-hidden="true">L</span><span>Lenden</span></a>
-      <div id="account-actions" hidden>
-        <button id="change-password" class="quiet" type="button">Change password</button>
-        <button id="sign-out" class="quiet" type="button">Sign out</button>
+      <a class="brand" href="#entry" aria-label="Lenden home"><img src="./favicon.png" width="32" height="32" alt=""><span>Lenden</span></a>
+      <div class="header-actions">
+        <a class="download" href="https://github.com/madhu734/Lendenappp/releases/latest/download/Lenden.apk">Download APK</a>
+        <details id="account-actions" class="account" hidden>
+          <summary class="quiet">Account</summary>
+          <div class="account-menu">
+            <button id="change-password" class="quiet" type="button">Change password</button>
+            <button id="sign-out" class="quiet" type="button">Sign out</button>
+          </div>
+        </details>
       </div>
     </div>
   </header>
@@ -47,9 +54,12 @@
         <article class="panel quick">
           <h1>Add expense</h1>
           <form id="expense-form" class="stack">
-            <label>Amount
-              <span class="amount"><span aria-hidden="true">BDT </span><input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0" required></span>
-            </label>
+            <div class="entry-fields">
+              <label>Amount
+                <span class="amount"><span aria-hidden="true">BDT</span><input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0" required></span>
+              </label>
+              <label>Date <input type="date" name="entry_date" required></label>
+            </div>
             <fieldset class="pick" id="expense-categories">
               <legend>Category</legend>
               <label><input type="radio" name="category" value="food" checked><span>Food</span></label>
@@ -58,9 +68,8 @@
               <label><input type="radio" name="category" value="extra"><span>Other</span></label>
               <label><input type="radio" name="category" value="income"><span>Income</span></label>
             </fieldset>
-            <label>Note <span class="muted">(optional)</span><input name="note" maxlength="300" placeholder="e.g. Lunch"></label>
             <div class="save-row">
-              <label class="small-date">Date <input type="date" name="entry_date" required></label>
+              <label>Note <span class="muted">(optional)</span><input name="note" maxlength="300" placeholder="e.g. Lunch"></label>
               <button class="primary" id="save-expense">Save expense</button>
             </div>
           </form>

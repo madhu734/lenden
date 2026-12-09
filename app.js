@@ -83,6 +83,7 @@ function clearSession(message = "") {
   $("#editor").close();
   $("#dialog-body").replaceChildren();
   $("#account-actions").hidden = true;
+  $("#account-actions").open = false;
   $("#ledger").hidden = true;
   $("#setup").hidden = true;
   $("#login").hidden = false;
@@ -403,6 +404,7 @@ $("#add-person").addEventListener("click", () => {
 $("#sign-out").addEventListener("click", () => clearSession("Signed out."));
 $("#change-password").addEventListener("click", () => {
   if (!state.accountId) return;
+  $("#account-actions").open = false;
   const current = field("Current password", "oldPassword", "password");
   const next = field("New password", "password", "password");
   const confirmation = field("Confirm new password", "passwordConfirm", "password");
