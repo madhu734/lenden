@@ -3,23 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f6f2">
+  <meta name="theme-color" content="#f6f5ef">
   <title>Lenden · Personal ledger</title>
   <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
-  <link rel="stylesheet" href="./styles.css?v=compact">
-  <script type="module" src="./app.js?v=compact"></script>
+  <link rel="stylesheet" href="./styles.css?v=journal21">
+  <script type="module" src="./app.js?v=journal21"></script>
 </head>
 <body>
   <header class="mast">
     <div class="wrap header-row">
       <a class="brand" href="#entry" aria-label="Lenden home"><img src="./favicon.png" width="32" height="32" alt=""><span>Lenden</span></a>
       <div class="header-actions">
-        <a class="download" href="https://github.com/madhu734/Lendenappp/releases/latest/download/Lenden.apk">Download APK</a>
+        <a class="download" data-icon="download" href="https://github.com/madhu734/Lendenappp/releases/latest/download/Lenden.apk">Download APK</a>
         <details id="account-actions" class="account" hidden>
           <summary class="quiet">Account</summary>
           <div class="account-menu">
             <button id="change-password" class="quiet" type="button">Change password</button>
-            <button id="sign-out" class="quiet" type="button">Sign out</button>
           </div>
         </details>
       </div>
@@ -28,6 +27,7 @@
   <main class="wrap">
     <p id="status" role="status" class="message" aria-live="polite"></p>
     <section id="login" class="panel access" hidden>
+      <div class="access-art" aria-hidden="true"></div>
       <h1>Sign in to Lenden</h1>
       <form id="sign-in-form" class="stack">
         <label>Email <input name="email" type="email" autocomplete="email" required></label>
@@ -36,6 +36,7 @@
       </form>
     </section>
     <section id="setup" class="panel access" hidden>
+      <div class="access-art" aria-hidden="true"></div>
       <h1>Set up your ledger</h1>
       <p class="muted">Enter the cash you had on reset day. You can add opening balances from your notebook under each contact.</p>
       <form id="setup-form" class="stack">
@@ -46,9 +47,9 @@
     </section>
     <div id="ledger" hidden>
       <nav class="tabs" aria-label="Ledger">
-        <button type="button" data-view="entry">Add expense</button>
-        <button type="button" data-view="people">Balances</button>
-        <button type="button" data-view="history">History</button>
+        <button type="button" data-view="entry" data-icon="journal">Journal</button>
+        <button type="button" data-view="people" data-icon="contacts">Contacts</button>
+        <button type="button" data-view="history" data-icon="archive">Archive</button>
       </nav>
       <section data-screen="entry" class="entry-layout">
         <article class="panel quick">
@@ -74,37 +75,42 @@
             </div>
           </form>
         </article>
-        <div class="side stack">
-          <article class="panel summary">
-            <p class="muted">Cash balance</p><strong id="cash" class="big-number"></strong>
-            <dl class="summary-grid">
-              <div><dt>Today's spending</dt><dd id="today-spend"></dd></div>
-              <div><dt>This month's spending</dt><dd id="month-spend"></dd></div>
-              <div><dt>Owed to you</dt><dd id="receivable"></dd></div>
-              <div><dt>You owe</dt><dd id="payable"></dd></div>
-            </dl>
-          </article>
-          <article class="panel">
-            <div class="line"><h2>Recent activity</h2><button data-view="history" class="quiet" type="button">View all</button></div>
-            <ul id="recent" class="items"></ul>
-          </article>
-        </div>
+        <article class="panel summary">
+          <div class="cash-head"><div><p>Cash balance</p><strong id="cash" class="big-number"></strong></div><img src="./ledger-art.svg" alt="" width="124" height="92"></div>
+          <dl class="summary-grid">
+            <div><dt>Spent today</dt><dd id="today-spend"></dd></div>
+            <div><dt>This month</dt><dd id="month-spend"></dd></div>
+          </dl>
+        </article>
+        <article class="panel activity">
+          <div class="line"><h2>Recent activity</h2><button data-view="history" class="quiet" type="button">View archive</button></div>
+          <ul id="recent" class="items"></ul>
+        </article>
       </section>
       <section data-screen="people" hidden>
         <article class="panel">
-          <div class="line"><h1>Balances</h1><button id="add-person" class="primary" type="button">+ Add contact</button></div>
+          <div class="line"><h1>Contacts</h1><button id="add-person" class="primary" type="button">+ Add contact</button></div>
+          <dl class="contact-totals">
+            <div><dt data-icon="income">To collect</dt><dd id="receivable"></dd></div>
+            <div><dt data-icon="Gave">To pay</dt><dd id="payable"></dd></div>
+          </dl>
           <label>Find a contact <input id="person-search" type="search" autocomplete="off" placeholder="Search by name"></label>
           <ul id="people" class="items people-list"></ul>
         </article>
       </section>
       <section data-screen="history" hidden>
         <article class="panel">
-          <div class="line"><h1>History</h1><button id="reload" class="quiet" type="button">Refresh</button></div>
-          <div class="filters">
-            <label>Month <input id="history-month" type="month"></label>
-            <label>Type <select id="history-kind"><option value="all">All</option><option value="expense">Income &amp; expenses</option><option value="transaction">Balances</option></select></label>
+          <div class="line"><h1>Monthly archive</h1><button id="reload" class="quiet" type="button">Refresh</button></div>
+          <div>
+            <label>Month <select id="history-month"></select></label>
           </div>
-          <p id="history-total" class="muted"></p>
+          <div class="report">
+            <div class="report-head"><div><p>Total spending</p><strong class="big-number" id="history-total"></strong></div><div><p>Income</p><strong id="history-income"></strong></div></div>
+            <ul id="breakdown" class="breakdown"></ul>
+          </div>
+          <div class="line"><h2>Entries</h2>
+            <label><select id="history-kind" aria-label="Filter entries"><option value="all">All entries</option><option value="expense">Income &amp; expenses</option><option value="transaction">Contact transfers</option></select></label>
+          </div>
           <ul id="history" class="items"></ul>
         </article>
       </section>

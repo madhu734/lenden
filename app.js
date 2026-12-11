@@ -138,21 +138,66 @@ function allEntries() {
     ...state.transactions.map((record) => ({ collection: "transactions", record })),
   ].sort((a, b) => entryDay(b.record).localeCompare(entryDay(a.record)) || b.record.created.localeCompare(a.record.created));
 }
-function itemEntry(entry, edit) {
-  const { collection, record } = entry;
+const iconPaths = {
+  journal: "M5 3h11a2 2 0 0 1 2 2v4M5 3v18h13v-4M3 7h4m-4 5h4m-4 5h4m5-3 7-7 3 3-7 7-4 1z",
+  contacts: "M15 21v-2a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v2m10-14a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm3-3a4 4 0 0 1 0 8m2 3c3 0 4 3 4 5",
+  archive: "M4 3v17h17M8 16v-5m5 5V6m5 10V9",
+  download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
+  food: "M4 3v5a3 3 0 0 0 6 0V3M7 3v18m11 0V3c-3 2-4 6-4 10h4",
+  transport: "M4 6q0-3 3-3h10q3 0 3 3v12H4zm0 5h16M7 18v3m10-3v3M7 15h1m8 0h1",
+  shopping: "M4 8h16l1 13H3zm4 1V7a4 4 0 1 1 8 0v2",
+  extra: "M3 4h9l9 9-8 8-10-10zm4 4h.01",
+  income: "M19 5 5 19m0-9v9h9",
+  Gave: "M5 19 19 5m-9 0h9v9",
+  edit: "m4 16 11-11 4 4L8 20l-5 1zm9-9 4 4",
+};
+function icon(name) {
+  const key = name === "Received" ? "income" : name === "shoping" ? "shopping" : name;
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", iconPaths[key] || iconPaths.extra);
+  svg.append(path);
+  return svg;
+}
+function avatar(person) {
+  const host = node("span", (person.name.trim()[0] || "•").toUpperCase(), "avatar");
+  if (person.photo && state.fileToken) {
+    const photo = node("img");
+    photo.alt = "";
+    photo.loading = "lazy";
+    photo.addEventListener("error", () => photo.remove(), { once: true });
+    photo.src = endpoint + "/api/files/" + [person.collectionId, person.id, person.photo].map(encodeURIComponent).join("/") + "?" + new URLSearchParams({ thumb: "80x80", token: state.fileToken });
+    host.append(photo);
+  }
+  return host;
+}
+function categoryKey(key) { return key === "shoping" ? "shopping" : key; }
+function itemEntry({ collection, record }) {
   const tx = collection === "transactions";
   const positive = tx ? record.trx_type === "Received" : record.category === "income";
-  const name = state.people.find((person) => person.id === record.people_id)?.name;
-  const title = tx ? (name || "Balances") + " · " + (positive ? "Received" : "Given") : categories[record.category] || "Other";
+  const person = tx && state.people.find((item) => item.id === record.people_id);
+  const kind = categoryKey(tx ? record.trx_type : record.category);
+  const title = tx ? person?.name || "Contact" : categories[kind] || "Other";
   const row = node("li");
-  const detail = node("div");
-  detail.append(node("strong", title), node("small", [entryDay(record), tx ? methods[record.method] : "", record.note].filter(Boolean).join(" · ")));
-  row.append(detail, node("span", (positive ? "+" : "") + money((positive ? 1 : -1) * cents(record.amount)), "value"));
-  if (edit) row.append(button("Edit", () => editEntry(collection, record)));
+  const badge = person ? avatar(person) : node("span", undefined, "badge");
+  if (!person) { badge.dataset.kind = kind; badge.append(icon(kind)); }
+  const detail = node("div", undefined, "entry-detail");
+  detail.append(node("strong", title), node("small", [entryDay(record), tx ? (positive ? "Received" : "Given") : "", tx ? methods[record.method] : "", record.note].filter(Boolean).join(" · ")));
+  const edit = button("Edit", () => editEntry(collection, record), "quiet edit");
+  edit.setAttribute("aria-label", "Edit " + title + " entry");
+  edit.prepend(icon("edit"));
+  row.append(badge, detail, node("span", (positive ? "+" : "") + money((positive ? 1 : -1) * cents(record.amount)), positive ? "value credit" : "value"), edit);
   return row;
 }
-function renderEntries(container, entries, edit = true) {
-  container.replaceChildren(...(entries.length ? entries.map((item) => itemEntry(item, edit)) : [node("li", "No entries yet.", "muted")]));
+function renderEntries(container, entries) {
+  container.replaceChildren(...(entries.length ? entries.map(itemEntry) : [node("li", "No entries yet.", "muted")]));
+}
+function balanceLabel(value) {
+  return value < 0 ? "To collect · " + money(-value) : value > 0 ? "To pay · " + money(value) : "Settled";
 }
 function renderPeople() {
   const filter = $("#person-search").value.trim().toLocaleLowerCase();
@@ -160,41 +205,60 @@ function renderPeople() {
   const visible = state.people.filter((person) => person.name.toLocaleLowerCase().includes(filter));
   list.replaceChildren(...visible.map((person) => {
     const row = node("li");
-    const label = node("div", undefined, "who");
-    if (person.photo && state.fileToken) {
-      const photo = node("img", undefined, "person-image");
-      photo.alt = "";
-      photo.loading = "lazy";
-      photo.src = endpoint + "/api/files/" + encodeURIComponent(person.collectionId) + "/" + encodeURIComponent(person.id) + "/" + encodeURIComponent(person.photo) + "?" + new URLSearchParams({ thumb: "80x80", token: state.fileToken });
-      label.append(photo);
-    }
-    const info = node("div");
-    const current = amountOfPerson(person);
-    info.append(node("strong", person.name), node("small", current < 0 ? "Owed to you " + money(-current) : current > 0 ? "You owe " + money(current) : "Settled"));
-    label.append(info);
-    row.append(label, button("View balance", () => openPerson(person)));
+    const open = button("", () => openPerson(person), "contact-tile");
+    const info = node("span", undefined, "contact-text");
+    info.append(node("strong", person.name), node("small", balanceLabel(amountOfPerson(person))));
+    const arrow = node("span", "›", "chevron");
+    arrow.setAttribute("aria-hidden", "true");
+    open.append(avatar(person), info, arrow);
+    row.append(open);
     return row;
   }));
   if (!visible.length) list.append(node("li", filter ? "No matching contacts." : "No contacts yet.", "muted"));
 }
+function updateMonths() {
+  const select = $("#history-month");
+  const current = dateKey().slice(0, 7);
+  const selected = select.value || current;
+  const months = new Set([current, selected, ...allEntries().map(({ record }) => entryDay(record).slice(0, 7))]);
+  const format = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  select.replaceChildren(...Array.from(months).sort().reverse().map((month) => new Option(format.format(new Date(month + "-01T12:00:00Z")), month)));
+  select.value = selected;
+}
 function renderHistory() {
   const month = $("#history-month").value;
   const kind = $("#history-kind").value;
-  const entries = allEntries().filter(({ collection, record }) => (!month || entryDay(record).startsWith(month)) && (kind === "all" || (kind === "expense" ? collection === "personal_expenses" : collection === "transactions")));
-  const spending = entries.filter(({ collection, record }) => collection === "personal_expenses" && record.category !== "income");
+  const entries = allEntries().filter(({ record }) => entryDay(record).startsWith(month));
+  const personal = entries.filter(({ collection }) => collection === "personal_expenses").map(({ record }) => record);
+  const spending = personal.filter((record) => record.category !== "income");
+  const total = sum(spending);
+  $("#history-total").textContent = money(total);
+  $("#history-income").textContent = money(sum(personal.filter((record) => record.category === "income")));
   const groups = new Map();
-  for (const { record } of spending) {
-    const label = categories[record.category] || "Other";
-    groups.set(label, (groups.get(label) ?? 0) + cents(record.amount));
+  for (const record of spending) {
+    const key = categoryKey(record.category);
+    groups.set(key, (groups.get(key) || 0) + cents(record.amount));
   }
-  const grouped = Array.from(groups, ([label, amount]) => label + " " + money(amount)).join(" · ");
-  $("#history-total").textContent = spending.length ? "Total spending " + money(sum(spending.map(({ record }) => record))) + (grouped ? " · " + grouped : "") : "";
-  renderEntries($("#history"), entries);
+  const bars = Array.from(groups).sort((a, b) => b[1] - a[1]).map(([key, amount]) => {
+    const row = node("li");
+    row.dataset.kind = key;
+    const label = node("span", categories[key] || "Other");
+    label.prepend(icon(key));
+    const track = node("span", undefined, "bar");
+    const fill = node("span");
+    fill.style.width = (total ? amount / total * 100 : 0) + "%";
+    track.append(fill);
+    row.append(label, node("strong", money(amount)), track);
+    return row;
+  });
+  $("#breakdown").replaceChildren(...(bars.length ? bars : [node("li", "No spending this month.", "muted")]));
+  renderEntries($("#history"), entries.filter(({ collection }) => kind === "all" || collection === (kind === "expense" ? "personal_expenses" : "transactions")));
 }
 function render() {
   summary();
-  renderEntries($("#recent"), allEntries().slice(0, 4), false);
+  renderEntries($("#recent"), allEntries().slice(0, 4));
   renderPeople();
+  updateMonths();
   renderHistory();
 }
 async function reloadData() {
@@ -289,7 +353,9 @@ function editorForm(fields, onSave) {
 function openPerson(person) {
   const body = node("div", undefined, "stack");
   const value = amountOfPerson(person);
-  body.append(node("p", value < 0 ? "Owed to you " + money(-value) : value > 0 ? "You owe " + money(value) : "Settled"));
+  const profile = node("div", undefined, "profile");
+  profile.append(avatar(person), node("strong", balanceLabel(value)));
+  body.append(profile);
   const actions = node("div", undefined, "stack");
   actions.append(
     button(value < 0 ? "Record repayment" : "Money received", () => editEntry("transactions", null, person, "Received"), "primary"),
@@ -307,7 +373,7 @@ function openingBalance(person) {
   const current = cents(person.opening_balance);
   const amount = field("Amount", "amount", "number", Math.abs(current) / 100);
   $("input", amount).min = "0";
-  const form = editorForm([selectField("Opening balance", "direction", { receive: "Owed to me", pay: "I owe" }, current > 0 ? "pay" : "receive"), amount], async ({ direction, amount }) => {
+  const form = editorForm([selectField("Opening balance", "direction", { receive: "To collect", pay: "To pay" }, current > 0 ? "pay" : "receive"), amount], async ({ direction, amount }) => {
     await api(apiRecords("people", person.id), { method: "PATCH", body: { opening_balance: Number(amount) * (direction === "receive" ? -1 : 1) } });
     $("#editor").close();
     await refreshAfterSave("Opening balance saved.");
@@ -401,7 +467,6 @@ $("#add-person").addEventListener("click", () => {
   });
   openDialog("Add contact", form);
 });
-$("#sign-out").addEventListener("click", () => clearSession("Signed out."));
 $("#change-password").addEventListener("click", () => {
   if (!state.accountId) return;
   $("#account-actions").open = false;
@@ -439,7 +504,12 @@ $("#expense-form").entry_date.value = today;
 $("#expense-form").entry_date.max = today;
 $("#setup-form").start_date.value = today;
 $("#setup-form").start_date.max = today;
-$("#history-month").value = today.slice(0, 7);
+document.querySelectorAll("[data-icon]").forEach((el) => el.prepend(icon(el.dataset.icon)));
+document.querySelectorAll(".pick input").forEach((input) => {
+  const chip = input.nextElementSibling;
+  chip.dataset.kind = input.value;
+  chip.prepend(icon(input.value));
+});
 if (state.token) {
   try {
     saveSession(await api("/api/collections/lenden_owner/auth-refresh", { method: "POST" }));
