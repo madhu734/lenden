@@ -22,8 +22,11 @@ function dateKey(date = new Date()) {
   const parts = Object.fromEntries(calendar.formatToParts(date).map(({ type, value }) => [type, value]));
   return parts.year + "-" + parts.month + "-" + parts.day;
 }
-function entryDay(record) { return (record.entry_date || record.created).slice(0, 10); }
-function storedDate(day) { return day + " 12:00:00.000Z"; }
+const timestamp = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Dhaka", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit",
+});
+function createdAt(record) { return new Date(record.created.replace(" ", "T")); }
+function entryDay(record) { return dateKey(createdAt(record)); }
 function apiRecords(collection, id = "") {
   return "/api/collections/" + collection + "/records" + (id ? "/" + encodeURIComponent(id) : "");
 }
@@ -136,7 +139,7 @@ function allEntries() {
   return [
     ...state.expenses.map((record) => ({ collection: "personal_expenses", record })),
     ...state.transactions.map((record) => ({ collection: "transactions", record })),
-  ].sort((a, b) => entryDay(b.record).localeCompare(entryDay(a.record)) || b.record.created.localeCompare(a.record.created));
+  ].sort((a, b) => createdAt(b.record) - createdAt(a.record));
 }
 const iconPaths = {
   journal: "M5 3h11a2 2 0 0 1 2 2v4M5 3v18h13v-4M3 7h4m-4 5h4m-4 5h4m5-3 7-7 3 3-7 7-4 1z",
@@ -186,7 +189,7 @@ function itemEntry({ collection, record }) {
   const badge = person ? avatar(person) : node("span", undefined, "badge");
   if (!person) { badge.dataset.kind = kind; badge.append(icon(kind)); }
   const detail = node("div", undefined, "entry-detail");
-  detail.append(node("strong", title), node("small", [entryDay(record), tx ? (positive ? "Received" : "Given") : "", tx ? methods[record.method] : "", record.note].filter(Boolean).join(" · ")));
+  detail.append(node("strong", title), node("small", [timestamp.format(createdAt(record)), tx ? (positive ? "Received" : "Given") : "", tx ? methods[record.method] : "", record.note].filter(Boolean).join(" · ")));
   const edit = button("Edit", () => editEntry(collection, record), "quiet edit");
   edit.setAttribute("aria-label", "Edit " + title + " entry");
   edit.prepend(icon("edit"));
@@ -283,7 +286,6 @@ async function start() {
   $("#setup").hidden = !!settings;
   $("#ledger").hidden = !settings;
   if (settings) {
-    $("#expense-form").entry_date.min = settings.start_date.slice(0, 10);
     await reloadData();
     showScreen(location.hash.slice(1));
   }
@@ -321,10 +323,6 @@ function field(label, name, type = "text", value = "", required = true) {
   const wrapper = node("label", label);
   const input = node("input");
   Object.assign(input, { name, type, value, required });
-  if (type === "date") {
-    input.min = state.settings?.start_date.slice(0, 10) || "";
-    input.max = dateKey();
-  }
   if (type === "number") { input.step = "0.01"; input.inputMode = "decimal"; }
   if (name === "note") input.maxLength = 300;
   wrapper.append(input);
@@ -393,10 +391,10 @@ function editEntry(collection, record, person, direction) {
     delete choices.shoping;
     fields.push(selectField("Category", "category", choices, record.category === "shoping" ? "shopping" : record.category));
   }
-  fields.push(field("Date", "entry_date", "date", record ? entryDay(record) : dateKey()), field("Note", "note", "text", record?.note || "", false));
+  fields.push(field("Note", "note", "text", record?.note || "", false));
   const id = record?.id || newId();
   const form = editorForm(fields, async (values) => {
-    const body = { ...values, amount: Number(values.amount), entry_date: storedDate(values.entry_date) };
+    const body = { ...values, amount: Number(values.amount) };
     if (isTransaction) body.people_id = person?.id || record.people_id;
     if (record) await api(apiRecords(collection, id), { method: "PATCH", body });
     else await createOnce(collection, body, id);
@@ -435,15 +433,15 @@ submit($("#sign-in-form"), async ({ email, password }) => {
   $("#sign-in-form").password.value = "";
   await start();
 });
-submit($("#setup-form"), async ({ opening_cash, start_date }) => {
-  await createOnce("lenden_settings", { opening_cash: Number(opening_cash), start_date: storedDate(start_date) }, settingsId);
+submit($("#setup-form"), async ({ opening_cash }) => {
+  await createOnce("lenden_settings", { opening_cash: Number(opening_cash), start_date: new Date().toISOString() }, settingsId);
   await start();
   flash("Your ledger is ready.");
 });
 submit($("#expense-form"), async (values) => {
   const form = $("#expense-form");
   form.dataset.entryId ||= newId();
-  await createOnce("personal_expenses", { ...values, amount: Number(values.amount), entry_date: storedDate(values.entry_date) }, form.dataset.entryId);
+  await createOnce("personal_expenses", { ...values, amount: Number(values.amount) }, form.dataset.entryId);
   delete form.dataset.entryId;
   form.amount.value = "";
   form.note.value = "";
@@ -499,11 +497,6 @@ $("#history-kind").addEventListener("change", renderHistory);
 $("#reload").addEventListener("click", () => refreshAfterSave("Ledger refreshed."));
 document.querySelectorAll("[data-view]").forEach((el) => el.addEventListener("click", () => showScreen(el.dataset.view)));
 window.addEventListener("hashchange", () => { if (state.settings) showScreen(location.hash.slice(1)); });
-const today = dateKey();
-$("#expense-form").entry_date.value = today;
-$("#expense-form").entry_date.max = today;
-$("#setup-form").start_date.value = today;
-$("#setup-form").start_date.max = today;
 document.querySelectorAll("[data-icon]").forEach((el) => el.prepend(icon(el.dataset.icon)));
 document.querySelectorAll(".pick input").forEach((input) => {
   const chip = input.nextElementSibling;

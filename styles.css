@@ -126,7 +126,7 @@ input:not([type=radio]), select {
   background: var(--paper);
   color: var(--ink);
 }
-.entry-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8.5rem, .7fr); gap: .5rem; }
+
 .amount {
   display: flex;
   align-items: center;

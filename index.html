@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f6f5ef">
   <title>Lenden · Personal ledger</title>
   <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
-  <link rel="stylesheet" href="./styles.css?v=journal21">
-  <script type="module" src="./app.js?v=journal21"></script>
+  <link rel="stylesheet" href="./styles.css?v=journal21-time">
+  <script type="module" src="./app.js?v=journal21-time"></script>
 </head>
 <body>
   <header class="mast">
@@ -38,10 +38,9 @@
     <section id="setup" class="panel access" hidden>
       <div class="access-art" aria-hidden="true"></div>
       <h1>Set up your ledger</h1>
-      <p class="muted">Enter the cash you had on reset day. You can add opening balances from your notebook under each contact.</p>
+      <p class="muted">Enter the cash you have on hand. You can add opening balances from your notebook under each contact.</p>
       <form id="setup-form" class="stack">
         <label>Opening cash <input name="opening_cash" type="number" inputmode="decimal" min="0" step="0.01" required></label>
-        <label>Start date <input name="start_date" type="date" required></label>
         <button class="primary">Start ledger</button>
       </form>
     </section>
@@ -59,7 +58,6 @@
               <label>Amount
                 <span class="amount"><span aria-hidden="true">BDT</span><input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0" required></span>
               </label>
-              <label>Date <input type="date" name="entry_date" required></label>
             </div>
             <fieldset class="pick" id="expense-categories">
               <legend>Category</legend>
